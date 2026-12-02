@@ -11,24 +11,21 @@ private:
 
     void PrzydzielPamiec(int st);
     void PoprawStopien();
-    void Dziel(const Wielomian &dzielnik, Wielomian &iloraz, Wielomian &reszta) const;
+    void Dziel(const Wielomian &dzielnik, Wielomian &iloraz, Wielomian &reszta);
 
 public:
-    class BladSkladni {};
-    class DzieleniePrzezZero {};
-
     Wielomian();
     Wielomian(int st, const double *wsp);
     Wielomian(const char *napis);
     Wielomian(const Wielomian &w);
     ~Wielomian();
 
-    int Stopien() const { return stopien; }
-    double operator[](int i) const;
-    double operator()(double x) const;
+    int Stopien() { return stopien; }
+    double operator[](int i);
+    double operator()(double x);
 
-    void Pokaz(std::ostream &os = std::cout) const;
-    Wielomian Pochodna(int ktora = 1) const;
+    void Pokaz();
+    Wielomian Pochodna(int ktora = 1);
 
     Wielomian &operator=(const Wielomian &w);
 
@@ -43,6 +40,8 @@ public:
     Wielomian &operator*=(double c);
     Wielomian &operator/=(double c);
     Wielomian &operator%=(double c);
+
+    friend std::ostream &operator<<(std::ostream &os, const Wielomian &w);
 };
 
 Wielomian operator+(const Wielomian &a, const Wielomian &b);
@@ -65,7 +64,6 @@ Wielomian operator%(const Wielomian &a, const Wielomian &b);
 Wielomian operator%(const Wielomian &a, double c);
 Wielomian operator%(double c, const Wielomian &a);
 
-std::ostream &operator<<(std::ostream &os, const Wielomian &w);
 std::istream &operator>>(std::istream &is, Wielomian &w);
 
 #endif
