@@ -1,6 +1,6 @@
 #include "Wielomian.h"
 #include <cmath>
-#include <string>
+#include <cstring>
 
 using namespace std;
 
@@ -14,20 +14,20 @@ static bool Cyfra(char c)
     return c >= '0' && c <= '9';
 }
 
-static string UsunOdstepy(const char *napis)
+static char *UsunOdstepy(const char *napis)
 {
-    string wynik;
+    char *wynik = new char[strlen(napis) + 1];
+    int j = 0;
     for (int i = 0; napis[i] != '\0'; i++)
-        if (napis[i] != ' ' && napis[i] != '\t' && napis[i] != '\n' && napis[i] != '\r')
-            wynik += napis[i];
+        if (napis[i] != ' ')
+            wynik[j++] = napis[i];
+    wynik[j] = '\0';
     return wynik;
 }
 
-static void AnalizujJednomian(const string &s, int &poz, double &wsp, int &st)
+static void AnalizujJednomian(const char *s, int &poz, double &wsp, int &st)
 {
-    if (poz > 0 && s[poz] != '+' && s[poz] != '-')
-        throw Wielomian::BladSkladni();
-
+    int poczatek = poz;
     int znak = 1;
     if (s[poz] == '-')
     {
@@ -48,8 +48,6 @@ static void AnalizujJednomian(const string &s, int &poz, double &wsp, int &st)
     if (s[poz] == '.')
     {
         poz++;
-        if (!Cyfra(s[poz]))
-            throw Wielomian::BladSkladni();
         double waga = 0.1;
         while (Cyfra(s[poz]))
         {
@@ -57,9 +55,9 @@ static void AnalizujJednomian(const string &s, int &poz, double &wsp, int &st)
             waga /= 10;
             poz++;
         }
-        jestLiczba = true;
     }
 
+    st = 0;
     if (s[poz] == 'x')
     {
         poz++;
@@ -69,8 +67,6 @@ static void AnalizujJednomian(const string &s, int &poz, double &wsp, int &st)
         if (s[poz] == '^')
         {
             poz++;
-            if (!Cyfra(s[poz]))
-                throw Wielomian::BladSkladni();
             st = 0;
             while (Cyfra(s[poz]))
             {
@@ -79,22 +75,20 @@ static void AnalizujJednomian(const string &s, int &poz, double &wsp, int &st)
             }
         }
     }
-    else
-    {
-        if (!jestLiczba)
-            throw Wielomian::BladSkladni();
-        st = 0;
-    }
+
+    if (poz == poczatek)
+        poz++;
+
     wsp *= znak;
 }
 
-static int OkreslStopien(const string &s)
+static int OkreslStopien(const char *s)
 {
     int najwiekszy = 0;
     int poz = 0;
     double wsp;
     int st;
-    while (poz < (int)s.length())
+    while (s[poz] != '\0')
     {
         AnalizujJednomian(s, poz, wsp, st);
         if (st > najwiekszy)
@@ -132,18 +126,19 @@ Wielomian::Wielomian(int st, const double *wsp)
 
 Wielomian::Wielomian(const char *napis)
 {
-    string s = UsunOdstepy(napis);
+    char *s = UsunOdstepy(napis);
 
     PrzydzielPamiec(OkreslStopien(s));
 
     int poz = 0;
     double wsp;
     int st;
-    while (poz < (int)s.length())
+    while (s[poz] != '\0')
     {
         AnalizujJednomian(s, poz, wsp, st);
         wspolczynnik[st] += wsp;
     }
+    delete[] s;
     PoprawStopien();
 }
 
@@ -158,14 +153,14 @@ Wielomian::~Wielomian()
     delete[] wspolczynnik;
 }
 
-double Wielomian::operator[](int i) const
+double Wielomian::operator[](int i)
 {
     if (i < 0 || i > stopien)
         return 0;
     return wspolczynnik[i];
 }
 
-double Wielomian::operator()(double x) const
+double Wielomian::operator()(double x)
 {
     double wynik = wspolczynnik[stopien];
     for (int i = stopien - 1; i >= 0; i--)
@@ -173,37 +168,12 @@ double Wielomian::operator()(double x) const
     return wynik;
 }
 
-void Wielomian::Pokaz(ostream &os) const
+void Wielomian::Pokaz()
 {
-    bool pierwszy = true;
-    for (int i = stopien; i >= 0; i--)
-    {
-        double a = wspolczynnik[i];
-        if (Zero(a))
-            continue;
-
-        if (a < 0)
-        {
-            os << "-";
-            a = -a;
-        }
-        else if (!pierwszy)
-            os << "+";
-
-        if (a != 1 || i == 0)
-            os << a;
-        if (i >= 1)
-            os << "x";
-        if (i >= 2)
-            os << "^" << i;
-
-        pierwszy = false;
-    }
-    if (pierwszy)
-        os << "0";
+    cout << *this;
 }
 
-Wielomian Wielomian::Pochodna(int ktora) const
+Wielomian Wielomian::Pochodna(int ktora)
 {
     if (ktora > 1)
         return Pochodna().Pochodna(ktora - 1);
@@ -280,11 +250,8 @@ Wielomian &Wielomian::operator*=(const Wielomian &w)
     return *this;
 }
 
-void Wielomian::Dziel(const Wielomian &dzielnik, Wielomian &iloraz, Wielomian &reszta) const
+void Wielomian::Dziel(const Wielomian &dzielnik, Wielomian &iloraz, Wielomian &reszta)
 {
-    if (dzielnik.stopien == 0 && Zero(dzielnik.wspolczynnik[0]))
-        throw DzieleniePrzezZero();
-
     reszta = *this;
     if (stopien < dzielnik.stopien)
     {
@@ -344,8 +311,6 @@ Wielomian &Wielomian::operator*=(double c)
 
 Wielomian &Wielomian::operator/=(double c)
 {
-    if (Zero(c))
-        throw DzieleniePrzezZero();
     for (int i = 0; i <= stopien; i++)
         wspolczynnik[i] /= c;
     return *this;
@@ -353,8 +318,6 @@ Wielomian &Wielomian::operator/=(double c)
 
 Wielomian &Wielomian::operator%=(double c)
 {
-    if (Zero(c))
-        throw DzieleniePrzezZero();
     *this = Wielomian();
     return *this;
 }
@@ -463,15 +426,39 @@ Wielomian operator%(double c, const Wielomian &a)
 
 ostream &operator<<(ostream &os, const Wielomian &w)
 {
-    w.Pokaz(os);
+    bool pierwszy = true;
+    for (int i = w.stopien; i >= 0; i--)
+    {
+        double a = w.wspolczynnik[i];
+        if (Zero(a))
+            continue;
+
+        if (a < 0)
+        {
+            os << "-";
+            a = -a;
+        }
+        else if (!pierwszy)
+            os << "+";
+
+        if (a != 1 || i == 0)
+            os << a;
+        if (i >= 1)
+            os << "x";
+        if (i >= 2)
+            os << "^" << i;
+
+        pierwszy = false;
+    }
+    if (pierwszy)
+        os << "0";
     return os;
 }
 
 istream &operator>>(istream &is, Wielomian &w)
 {
-    string napis;
-    is >> ws;
-    if (getline(is, napis))
-        w = Wielomian(napis.c_str());
+    char napis[1000];
+    is.getline(napis, 1000);
+    w = Wielomian(napis);
     return is;
 }
